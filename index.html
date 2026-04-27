@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kas Desa Modern</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: 'Segoe UI', sans-serif;
+    }
+
+    body {
+      margin: 0;
+      background: linear-gradient(135deg, #eef2f7, #d9e4f5);
+    }
+
+    header {
+      background: linear-gradient(135deg, #2c7be5, #00c6ff);
+      color: white;
+      padding: 20px;
+      text-align: center;
+      font-size: 24px;
+      font-weight: bold;
+    }
+
+    .container {
+      max-width: 1000px;
+      margin: 20px auto;
+      padding: 10px;
+    }
+
+    .summary {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .box {
+      flex: 1;
+      padding: 15px;
+      border-radius: 12px;
+      color: white;
+      font-weight: bold;
+      text-align: center;
+    }
+
+    .masuk { background: #16a34a; }
+    .keluar { background: #dc2626; }
+    .saldo { background: #2c7be5; }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 2fr;
+      gap: 20px;
+    }
+
+    .card {
+      background: white;
+      border-radius: 15px;
+      padding: 20px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.08);
+    }
+
+    input, select {
+      width: 100%;
+      padding: 10px;
+      margin-top: 10px;
+      border-radius: 8px;
+      border: 1px solid #ddd;
+    }
+
+    button {
+      width: 100%;
+      padding: 12px;
+      margin-top: 15px;
+      border-radius: 10px;
+      border: none;
+      background: linear-gradient(135deg, #2c7be5, #00c6ff);
+      color: white;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+    }
+
+    th, td {
+      padding: 10px;
+      border-bottom: 1px solid #eee;
+    }
+
+    .income { color: green; font-weight: bold; }
+    .expense { color: red; font-weight: bold; }
+
+    @media(max-width: 768px) {
+      .grid { grid-template-columns: 1fr; }
+      .summary { flex-direction: column; }
+    }
+  </style>
+</head>
+
+<body>
+
+<header>💰 Sistem Kas Desa</header>
+
+<div class="container">
+
+  <div class="summary">
+    <div class="box masuk">Pemasukan<br><span id="totalMasuk">Rp 0</span></div>
+    <div class="box keluar">Pengeluaran<br><span id="totalKeluar">Rp 0</span></div>
+    <div class="box saldo">Saldo<br><span id="saldo">Rp 0</span></div>
+  </div>
+
+  <div class="grid">
+
+    <div class="card">
+      <h3>Tambah Data</h3>
+      <input type="date" id="tanggal">
+      <input type="text" id="keterangan" placeholder="Keterangan">
+      <select id="jenis">
+        <option value="pemasukan">Pemasukan</option>
+        <option value="pengeluaran">Pengeluaran</option>
+      </select>
+      <input type="number" id="jumlah" placeholder="Jumlah">
+      <button onclick="tambahData()">Simpan</button>
+    </div>
+
+    <div class="card">
+      <h3>Data Kas</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>Tanggal</th>
+            <th>Keterangan</th>
+            <th>Jenis</th>
+            <th>Jumlah</th>
+          </tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+      </table>
+    </div>
+
+  </div>
+
+</div>
+
+<script>
+const API_URL = "https://script.google.com/macros/s/AKfycbwYVsvsfLfT81n2k1h5fhpdbQy3r58q2Fq27p-XNLCJWybFJ63fwYxO1y2V58AdJGFlng/exec";
+function formatRupiah(angka) {
+  return 'Rp ' + Number(angka || 0).toLocaleString('id-ID');
+}
+
+function loadData() {
+  fetch(API_URL)
+    .then(res => res.text())
+    .then(text => {
+      console.log("RAW:", text);
+
+      let data;
+      try {
+        data = JSON.parse(text);
+      } catch {
+        alert("Data bukan JSON!");
+        return;
+      }
+
+      const table = document.getElementById("tableBody");
+      table.innerHTML = "";
+
+      let totalMasuk = 0;
+      let totalKeluar = 0;
+
+      data.reverse().forEach(item => {
+        const jumlah = Number(item.jumlah) || 0;
+
+        if (item.jenis === "pemasukan") totalMasuk += jumlah;
+        else totalKeluar += jumlah;
+
+        table.innerHTML += `
+          <tr>
+            <td>${new Date(item.tanggal).toLocaleDateString('id-ID')}</td>
+            <td>${item.keterangan}</td>
+            <td class="${item.jenis === 'pemasukan' ? 'income' : 'expense'}">
+              ${item.jenis}
+            </td>
+            <td>${formatRupiah(jumlah)}</td>
+          </tr>
+        `;
+      });
+
+      document.getElementById("totalMasuk").innerText = formatRupiah(totalMasuk);
+      document.getElementById("totalKeluar").innerText = formatRupiah(totalKeluar);
+      document.getElementById("saldo").innerText = formatRupiah(totalMasuk - totalKeluar);
+    })
+    .catch(err => {
+      console.error(err);
+      alert("Gagal ambil data!");
+    });
+}
+
+function tambahData() {
+  const tanggal = document.getElementById("tanggal").value;
+  const keterangan = document.getElementById("keterangan").value;
+  const jenis = document.getElementById("jenis").value;
+  const jumlah = document.getElementById("jumlah").value;
+
+  if (!tanggal || !keterangan || !jumlah) {
+    alert("Isi semua data!");
+    return;
+  }
+
+  fetch(API_URL, {
+    method: "POST",
+    headers: {
+      "Content-Type": "text/plain;charset=utf-8"
+    },
+    body: JSON.stringify({ tanggal, keterangan, jenis, jumlah })
+  })
+  .then(res => res.json())
+  .then(res => {
+    if (res.status === "success") {
+      alert("Berhasil disimpan!");
+
+      document.getElementById("tanggal").value = "";
+      document.getElementById("keterangan").value = "";
+      document.getElementById("jumlah").value = "";
+
+      loadData();
+    } else {
+      alert("Error: " + JSON.stringify(res));
+    }
+  })
+  .catch(err => {
+    console.error(err);
+    alert("Gagal kirim data!");
+  });
+}
+
+loadData();
+</script>
+
+</body>
+</html>
